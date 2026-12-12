@@ -1,0 +1,12 @@
+services:
+  pigeon-notify:
+    build: .
+    container_name: pigeon-notify
+    env_file: .env
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    volumes:
+      - ${DATA:-./data}:/app/data   # state.json
+    restart: unless-stopped

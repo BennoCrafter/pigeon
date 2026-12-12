@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pigeon login</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  :root { --bg: #f6f6f8; --card: #fff; --text: #1d1d22; --muted: #6b6b76; --line: #e4e4ea; --accent: #4752c4; --danger: #b8292b; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #16161a; --card: #1f1f25; --text: #ececf1; --muted: #9a9aa6; --line: #2e2e36; --danger: #ff8a8a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; padding: 16px; }
+  form { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 28px; width: 100%; max-width: 340px; display: grid; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 32px; height: 32px; }
+  input, button { font: inherit; border-radius: 8px; padding: 10px 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button { background: var(--accent); border-color: var(--accent); color: #fff; cursor: pointer; }
+  .wrong { color: var(--danger); font-size: 13px; margin: 0; display: none; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <h1><img src="/icon.svg" alt=""> Pigeon</h1>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" autofocus required>
+  <p class="wrong" id="wrong">Wrong password.</p>
+  <button type="submit">Log in</button>
+</form>
+<script>if (location.search.includes("wrong")) document.getElementById("wrong").style.display = "block";</script>
+</body>
+</html>
