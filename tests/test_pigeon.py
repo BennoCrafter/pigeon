@@ -9,7 +9,8 @@ class Validate(unittest.TestCase):
         self.assertEqual(validate(body), ("homie-backup", "Homie", {"content": "hi"}, "http://homie:8000/icon.png"))
 
     def test_minimal(self) -> None:
-        self.assertIsNone(validate({"id_name": "a", "display_name": "A", "content": {"embeds": []}})[3])
+        n = validate({"id_name": "a", "display_name": "A", "content": {"embeds": []}})
+        self.assertIsNone(n.avatar_url)
 
     def test_invalid(self) -> None:
         ok = {"id_name": "a", "display_name": "A", "content": {"content": "hi"}}

@@ -6,6 +6,7 @@ name that can see it, and a webhook that posts into it. Made on first use.
 import asyncio
 import base64
 import re
+from pathlib import Path
 from typing import Any
 
 import aiohttp
@@ -14,8 +15,8 @@ from config import CATEGORY_NAME
 from src import logutil
 from src.core import store
 from src.discord.client import MANAGE_WEBHOOKS, MEMBER, ROLE, VIEW_CHANNEL, Discord, DiscordError
-from src.core.models import ChannelState, State
-from src.discord.models import Overwrite
+from src.core.models import ChannelState, Notification, State
+from src.discord.models import Overwrite, Webhook
 
 logger = logutil.get_logger(__name__)
 
@@ -23,12 +24,14 @@ logger = logutil.get_logger(__name__)
 ID_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,99}$")
 MAX_DISPLAY_NAME = 80
 MAX_AVATAR = 8 * 1024 * 1024
+# Webhooks get pigeon's icon unless the app sends its own
+DEFAULT_AVATAR = "data:image/png;base64," + base64.b64encode((Path(__file__).parent / "avatar.png").read_bytes()).decode()
 # Guards state.json and channel creation; one process only.
 lock = asyncio.Lock()
 
 
-def validate(body: Any) -> tuple[str, str, dict[str, Any], str | None]:
-    """Checks a /notify body; returns (id_name, display_name, content, avatar_url) or raises ValueError"""
+def validate(body: Any) -> Notification:
+    """Checks a /notify body or raises ValueError"""
     if not isinstance(body, dict):
         raise ValueError("body must be a JSON object")
     id_name, display_name = body.get("id_name"), body.get("display_name")
@@ -41,23 +44,24 @@ def validate(body: Any) -> tuple[str, str, dict[str, Any], str | None]:
         raise ValueError("content is required: a Discord webhook message object")
     if avatar_url is not None and (not isinstance(avatar_url, str) or not avatar_url.startswith(("http://", "https://"))):
         raise ValueError("avatar_url must start with http:// or https://")
-    return id_name, display_name, content, avatar_url
+    return Notification(id_name, display_name, content, avatar_url)
 
 
 async def notify(dc: Discord, body: Any) -> str:
     """Validates and sends a /notify body; returns the channel name"""
-    id_name, display_name, content, avatar_url = validate(body)
+    n = validate(body)
     # Notifications don't ping anyone unless the content asks for it.
-    payload = {"allowed_mentions": {"parse": []}, **content, "username": display_name}
+    payload = {"allowed_mentions": {"parse": []}, **n.content, "username": n.display_name}
     for attempt in range(2):
-        ch = await ensure_channel(dc, id_name, avatar_url, refresh=attempt > 0)
+        ch = await ensure_channel(dc, n.id_name, n.avatar_url, refresh=attempt > 0)
+        hook: Webhook = {"id": ch["webhook_id"], "token": ch["webhook_token"]}
         try:
-            await dc.execute_webhook({"id": ch["webhook_id"], "token": ch["webhook_token"]}, payload)
-            return id_name
+            await dc.execute_webhook(hook, payload)
+            return n.id_name
         except DiscordError as e:
             if e.status != 404 or attempt > 0:
                 raise
-            logger.warning("Webhook or channel #%s is gone, recreating", id_name)
+            logger.warning("Webhook or channel #%s is gone, recreating", n.id_name)
     raise AssertionError("unreachable")
 
 
@@ -111,7 +115,7 @@ async def ensure_channel(dc: Discord, name: str, avatar_url: str | None = None, 
         if hook and avatar:
             await dc.edit_webhook_avatar(hook["id"], avatar)
         if hook is None:
-            hook = await dc.create_webhook(channel["id"], "Pigeon", avatar)
+            hook = await dc.create_webhook(channel["id"], "Pigeon", avatar or DEFAULT_AVATAR)
             logger.info("Created webhook in #%s", name)
 
         if created:
@@ -131,6 +135,17 @@ async def ensure_channel(dc: Discord, name: str, avatar_url: str | None = None, 
         }
         store.save(state)
         return state["channels"][name]
+
+
+async def set_auto_assign(user_id: str, name: str, on: bool) -> None:
+    """Whether a member gets every new channel; off forgets them"""
+    async with lock:
+        state = store.load()
+        if on:
+            state["users"][user_id] = {"name": name, "default": True}
+        else:
+            state["users"].pop(user_id, None)
+        store.save(state)
 
 
 async def _fetch_avatar(dc: Discord, url: str) -> str | None:

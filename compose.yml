@@ -1,6 +1,7 @@
 services:
   pigeon-notify:
-    build: .
+    image: ghcr.io/bennocrafter/pigeon:latest
+    build: .  # local development: docker compose up --build
     container_name: pigeon-notify
     env_file: .env
     environment:

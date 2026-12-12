@@ -8,38 +8,43 @@
 <style>
   :root {
     --bg: #f6f6f8; --card: #fff; --text: #1d1d22; --muted: #6b6b76; --line: #e4e4ea;
-    --accent: #4752c4; --accent-soft: #eef0ff; --danger: #b8292b;
+    --accent: #4752c4; --accent-text: #4752c4; --accent-soft: #eef0ff; --danger: #b8292b;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #16161a; --card: #1f1f25; --text: #ececf1; --muted: #9a9aa6; --line: #2e2e36; --danger: #ff8a8a; --accent-soft: #2a2d52; }
+    :root { --bg: #16161a; --card: #1f1f25; --text: #ececf1; --muted: #9a9aa6; --line: #2e2e36; --danger: #ff8a8a; --accent-text: #a5adff; --accent-soft: #2a2d52; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; max-width: 1100px; margin: auto; }
-  h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; }
-  h1 > img { width: 32px; height: 32px; }
+  header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line);
+           background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1100px; margin: auto; padding: 12px 24px; }
+  h1 { margin: 0; font-size: 17px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 28px; height: 28px; }
   .actions { display: flex; align-items: center; gap: 12px; }
+  .logout { font-size: 13px; padding: 5px 12px; color: var(--muted); }
+  .logout:hover { color: var(--text); border-color: var(--muted); }
   #status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; opacity: 0; transition: opacity .2s; }
   #status.busy { opacity: 1; }
   #status::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { #status::before { animation: none; border-color: var(--accent); } }
-  #grid.stale { opacity: .6; transition: opacity .2s; }
-  .guild { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; font-weight: 400; }
-  .guild img { width: 24px; height: 24px; border-radius: 50%; }
+  #content.stale { opacity: .6; transition: opacity .2s; }
   main { max-width: 1100px; margin: auto; padding: 0 24px 40px; }
+  .server { display: flex; align-items: center; gap: 16px; margin: 24px 0 20px; min-height: 56px; }
+  .server img { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px var(--card), 0 0 0 4px var(--line); }
+  .server-name { font-weight: 700; font-size: 22px; line-height: 1.2; letter-spacing: -.01em; }
+  .server-kind { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.01em; }
   .hint { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
-  input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-  input[type=checkbox]:disabled { cursor: wait; opacity: .5; }
-  .member { padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .member:first-child { padding-top: 0; }
-  .member:last-child { border-bottom: 0; padding-bottom: 0; }
-  .member-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-  .member-name { font-weight: 600; }
-  .auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .row { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .row:first-child { padding-top: 0; }
+  .row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .member .row-head { margin-bottom: 10px; }
+  .row-name { font-weight: 600; }
+  .field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { position: relative; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
   .chip input { position: absolute; opacity: 0; pointer-events: none; }
@@ -48,37 +53,52 @@
   .chip:has(input:checked)::before { content: "✓ "; }
   .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .chip:has(input:disabled) { opacity: .5; cursor: wait; }
-  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 12px; }
-  button { cursor: pointer; }
-  button.link { border: 0; background: none; color: var(--muted); padding: 4px 6px; }
-  button.link:hover { color: var(--danger); }
-  .empty { color: var(--muted); text-align: center; padding: 24px; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 10px; cursor: pointer; }
+  .empty { color: var(--muted); text-align: center; padding: 24px; margin: 0; }
+  /* Dropdown, like the homie portal's */
+  .menu-button { display: inline-flex; align-items: center; gap: 8px; min-width: 10rem; max-width: 16rem; font-size: 13px; }
+  .menu-button:hover { border-color: var(--accent); }
+  .menu-button span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-button .off { color: var(--muted); }
+  .menu-button:disabled { opacity: .5; cursor: wait; }
+  .chevron { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .menu { position: fixed; inset: auto; margin: 0; max-height: min(360px, 60vh); min-width: 10rem; overflow: auto; overscroll-behavior: contain;
+          padding: 4px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
+  .menu ul { margin: 0; padding: 0; list-style: none; }
+  .menu li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .menu li:hover, .menu li:focus { background: color-mix(in srgb, var(--text) 7%, transparent); outline: none; }
+  .menu li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu li[aria-selected="true"] { font-weight: 600; }
+  .menu li[aria-selected="true"]::after { content: "✓"; margin-left: auto; color: var(--accent-text); }
   #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #b8292b; color: #fff;
            padding: 10px 16px; border-radius: 8px; display: none; max-width: calc(100% - 32px); }
-  @media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } }
+  @media (max-width: 600px) { .bar, main { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>
 <header>
-  <h1><img src="/icon.svg" alt=""> Pigeon <span class="guild" id="guild"></span></h1>
-  <div class="actions">
-    <span id="status" role="status" aria-live="polite"></span>
-    <form method="post" action="/logout"><button class="link" type="submit">Log out</button></form>
+  <div class="bar">
+    <h1><img src="/icon.svg" alt=""> Pigeon</h1>
+    <div class="actions">
+      <span id="status" role="status" aria-live="polite"></span>
+      <form method="post" action="/logout"><button class="logout" type="submit">Log out</button></form>
+    </div>
   </div>
 </header>
 <main>
-  <section class="card">
-    <h2>Who gets which channel</h2>
-    <p class="hint">Click a channel to give or take its role in Discord right away. <b>Auto-assign</b> gives the member the role of every channel pigeon creates from now on.</p>
-    <div id="grid"></div>
-  </section>
+  <div class="server" id="server"></div>
+  <div id="content">
+    <section class="card">
+      <h2>Members</h2>
+      <p class="hint">Click a channel to give or take its role in Discord right away. <b>Auto-assign</b>: the member gets every channel pigeon creates from now on.</p>
+      <div id="members"></div>
+    </section>
+  </div>
 </main>
 <div id="toast" role="alert"></div>
 <script>
-const grid = document.getElementById("grid");
-const toast = document.getElementById("toast");
-const guildEl = document.getElementById("guild");
-const status = document.getElementById("status");
+const $ = id => document.getElementById(id);
+const content = $("content"), toast = $("toast"), status = $("status");
 const CACHE = "pigeon-state";
 
 function el(tag, props = {}, ...children) {
@@ -119,15 +139,100 @@ function checkbox(checked, label, onChange) {
   return box;
 }
 
+const CHEVRON = '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+/*
+ * Dropdown like the homie portal's: a button showing the choice, opening a list of options.
+ * Clicking the button again closes it.
+ */
+function dropdown({ options, value, label, onChange }) {
+  const button = el("button", { type: "button", className: "menu-button", ariaLabel: label });
+  button.setAttribute("aria-haspopup", "listbox");
+  const list = el("ul", { role: "listbox" });
+  const menu = el("div", { className: "menu", popover: "auto" }, list);
+  // The browser toggles the menu from its button, so a second click closes it instead of reopening it
+  button.popoverTargetElement = menu;
+
+  const showLabel = () => {
+    const option = options.find(o => o.value === value);
+    button.innerHTML = CHEVRON;
+    button.prepend(el("span", { className: option?.muted ? "off" : "", textContent: option?.label ?? "" }));
+  };
+  const fill = () => list.replaceChildren(...options.map(o => {
+    const li = el("li", { role: "option", tabIndex: -1 }, el("span", { textContent: o.label }));
+    li.dataset.value = o.value;
+    li.setAttribute("aria-selected", o.value === value);
+    return li;
+  }));
+  const pick = async picked => {
+    menu.hidePopover();
+    if (picked === value) return;
+    const before = value;
+    value = picked;
+    showLabel();
+    button.disabled = true;
+    try {
+      await onChange(value);
+    } catch (e) {
+      value = before;
+      showLabel();
+      fail(e.message);
+    }
+    button.disabled = false;
+  };
+
+  menu.addEventListener("toggle", event => {
+    if (event.newState === "closed") return;
+    fill();
+    // Below the button, or above it when there's no room; right-aligned when it would leave the window
+    const { left, right, top, bottom, width } = button.getBoundingClientRect();
+    menu.style.minWidth = `${width}px`;
+    const below = bottom + 4 + menu.offsetHeight <= innerHeight || top < innerHeight / 2;
+    menu.style.top = `${below ? bottom + 4 : top - 4 - menu.offsetHeight}px`;
+    menu.style.left = `${Math.max(8, left + menu.offsetWidth > innerWidth - 8 ? right - menu.offsetWidth : left)}px`;
+    (list.querySelector("[aria-selected=true]") || list.querySelector("li"))?.focus();
+  });
+  list.addEventListener("click", ({ target }) => {
+    const li = target.closest("li");
+    if (li) pick(li.dataset.value);
+  });
+  menu.addEventListener("keydown", event => {
+    const items = [...list.querySelectorAll("li")];
+    const at = items.indexOf(document.activeElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      items[Math.min(items.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)))]?.focus();
+    } else if ((event.key === "Enter" || event.key === " ") && at >= 0) {
+      event.preventDefault();
+      pick(items[at].dataset.value).then(() => button.focus());
+    }
+  });
+  showLabel();
+  return el("span", {}, button, menu);
+}
+
+function renderServer(guild, channels, members) {
+  if (!guild) return;
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  $("server").replaceChildren(
+    ...(guild.icon_url ? [el("img", { src: guild.icon_url, alt: "" })] : []),
+    el("div", {},
+      el("div", { className: "server-name", textContent: guild.name }),
+      el("div", { className: "server-kind", textContent: `${count(channels, "channel")} · ${count(members, "member")}` })),
+  );
+}
+
 function render({ guild, channels, users }) {
-  if (guild) guildEl.replaceChildren(...(guild.icon_url ? [el("img", { src: guild.icon_url, alt: "" })] : []), guild.name);
-  grid.replaceChildren(...users.map(u => el("div", { className: "member" },
-    el("div", { className: "member-head" },
-      el("span", { className: "member-name", textContent: u.name }),
-      el("label", { className: "auto" },
-        checkbox(u.default, `Auto-assign new channel roles to ${u.name}`,
-          on => api("PATCH", `/api/users/${u.id}`, { default: on, name: u.name })),
-        "Auto-assign"),
+  renderServer(guild, channels.length, users.length);
+  $("members").replaceChildren(...users.map(u => el("div", { className: "row member" },
+    el("div", { className: "row-head" },
+      el("span", { className: "row-name", textContent: u.name }),
+      el("span", { className: "field" }, "Auto-assign", dropdown({
+        options: [{ value: "off", label: "Off", muted: true }, { value: "all", label: "All new channels" }],
+        value: u.default ? "all" : "off",
+        label: `Auto-assign new channels to ${u.name}`,
+        onChange: value => api("PATCH", `/api/users/${u.id}`, { name: u.name, default: value === "all" }),
+      })),
     ),
     el("div", { className: "chips" }, ...channels.map(c => el("label", { className: "chip" },
       checkbox(
@@ -138,13 +243,14 @@ function render({ guild, channels, users }) {
       "#" + c.name,
     )), ...(channels.length ? [] : [el("span", { className: "hint", textContent: "No channels yet." })])),
   )));
-  if (!users.length) grid.append(el("p", { className: "empty", textContent: "No members found." }));
+  if (!users.length) $("members").append(el("p", { className: "empty", textContent: "No members found." }));
+
 }
 
 async function load() {
   status.textContent = "Refreshing…";
   status.classList.add("busy");
-  grid.classList.toggle("stale", grid.childElementCount > 0);
+  content.classList.toggle("stale", $("members").childElementCount > 0);
   try {
     const data = await api("GET", "/api/state");
     render(data);
@@ -156,9 +262,12 @@ async function load() {
   } finally {
     status.textContent = "";
     status.classList.remove("busy");
-    grid.classList.remove("stale");
+    content.classList.remove("stale");
   }
 }
+
+// Scrolling would leave an open list floating away from its button
+addEventListener("scroll", () => document.querySelectorAll(".menu:popover-open").forEach(m => m.hidePopover()), { passive: true });
 
 // Show the last known state right away; load() replaces it with Discord's live one.
 try { const cached = localStorage.getItem(CACHE); if (cached) render(JSON.parse(cached)); } catch {}

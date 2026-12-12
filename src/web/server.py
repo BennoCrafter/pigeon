@@ -112,7 +112,7 @@ async def state(request: web.Request) -> web.Response:
     ]
     return web.json_response({
         "guild": {"name": guild["name"], "icon_url": f"https://cdn.discordapp.com/icons/{guild['id']}/{icon}.png?size=64" if icon else None},
-        "channels": sorted(({"name": c["name"], "role_id": roles.get(c["name"])} for c in channels), key=lambda c: c["name"] or ""),
+        "channels": sorted(({"name": c["name"], "role_id": roles.get(c["name"])} for c in channels), key=lambda c: str(c["name"])),
         "users": sorted(users, key=lambda u: str(u["name"]).lower()),
     })
 
@@ -128,19 +128,12 @@ async def _json(request: web.Request) -> dict[str, Any]:
 
 
 @routes.patch("/api/users/{user_id}")
-async def set_default(request: web.Request) -> web.Response:
+async def set_auto_assign(request: web.Request) -> web.Response:
     body = await _json(request)
-    default, name = body.get("default"), body.get("name")
-    user_id = request.match_info["user_id"]
-    if not isinstance(default, bool) or not isinstance(name, str) or not user_id.isdigit():
+    on, name, user_id = body.get("default"), body.get("name"), request.match_info["user_id"]
+    if not isinstance(on, bool) or not isinstance(name, str) or not user_id.isdigit():
         raise web.HTTPBadRequest(text="default (true or false) and name are required")
-    async with pigeon.lock:
-        st = store.load()
-        if default:
-            st["users"][user_id] = {"name": name, "default": True}
-        else:
-            st["users"].pop(user_id, None)
-        store.save(st)
+    await pigeon.set_auto_assign(user_id, name, on)
     return web.Response(status=204)
 
 

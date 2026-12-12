@@ -1,6 +1,6 @@
-"""Typed shapes of pigeon's own data/state.json."""
+"""Typed shapes of pigeon's own data/state.json, and of a /notify request."""
 
-from typing import TypedDict
+from typing import Any, NamedTuple, TypedDict
 
 
 class ChannelState(TypedDict):
@@ -13,10 +13,17 @@ class ChannelState(TypedDict):
 
 class UserState(TypedDict):
     name: str
-    default: bool  # gets the role of every newly created channel
+    default: bool  # auto-assign: gets the role of every newly created channel
 
 
 class State(TypedDict):
     category_id: str | None
     channels: dict[str, ChannelState]
-    users: dict[str, UserState]  # only members marked default
+    users: dict[str, UserState]
+
+
+class Notification(NamedTuple):
+    id_name: str
+    display_name: str
+    content: dict[str, Any]
+    avatar_url: str | None

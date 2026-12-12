@@ -132,4 +132,6 @@ class Discord:
 
     async def execute_webhook(self, webhook: Webhook, payload: dict[str, Any]) -> None:
         """Posts with the webhook's own token; no bot auth needed"""
-        await self._request("POST", f"/webhooks/{webhook['id']}/{webhook.get('token', '')}", payload, auth=False)
+        # without with_components Discord drops `components`, so layout (components v2) messages would fail
+        path = f"/webhooks/{webhook['id']}/{webhook.get('token', '')}?with_components=true"
+        await self._request("POST", path, payload, auth=False)
